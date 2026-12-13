@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "qa",
+  "title": "毕方 QA 测试与证据验收",
+  "capabilities": [
+    {
+      "id": "qa.verify",
+      "title": "项目测试与发布前证据验收",
+      "keywords": [
+        "QA",
+        "E2E",
+        "发布前测试",
+        "回归",
+        "冒烟",
+        "验收",
+        "故障恢复",
+        "UI 走查"
+      ],
+      "phase": "verify",
+      "skill": ".agents/skills/bifang-qa/SKILL.md"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+{"caseId":"ROLE-NET","attemptId":"ROLE-NET-obs1","file":"receipts/ROLE-NET-obs1.json","sha256":"33fa3e04f98c7bfb25286ad6b2980a0cc576fa40f79c254d10f7dbe3ca28a831"}
+{"caseId":"ROLE-CONFLICT","attemptId":"ROLE-CONFLICT-obs1","file":"receipts/ROLE-CONFLICT-obs1.json","sha256":"93b95952066c34a890699f768dd6aea95d572728b3df39d7fa3aeff14f37dfec"}
+{"caseId":"ROLE-INDEPENDENT","attemptId":"ROLE-INDEPENDENT-obs1","file":"receipts/ROLE-INDEPENDENT-obs1.json","sha256":"b1834243cd5b75562aa6aab8ec6b11434ec36a35c1139eacb035033a6fa8f12b"}

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "project": "pilot-A",
+  "batch": "replay-9a3c9fa667665a36",
+  "member": "web-261213103211",
+  "target": "edge-service",
+  "channel": "dev",
+  "source": "replay",
+  "mode": "focus",
+  "artifactSha256": "02702ecdb9530b497fe35ca6606e0a00f1cf3a7fec2c5df9471683519c42fc46",
+  "originSha256": "9a3c9fa667665a362b641ee37ad6c64633f3d0fae3eba1874d7be4589989cd46",
+  "cases": [
+    {
+      "environment": "edge-sqlite",
+      "layer": "e2e",
+      "subject": "role",
+      "id": "ROLE-NET",
+      "kind": "write",
+      "rule": {
+        "mode": "retry"
+      },
+      "steps": "提交角色，确认落库后中断回执，重试同一表单，再从独立会话和数据库读回。",
+      "expected": "只保留首次提交的角色，版本、权限与界面数量一致。"
+    },
+    {
+      "environment": "edge-sqlite",
+      "layer": "e2e",
+      "subject": "role",
+      "id": "ROLE-CONFLICT",
+      "kind": "write",
+      "rule": {
+        "mode": "conflict"
+      },
+      "steps": "复用请求标识并变更提交内容，再次核对原角色。",
+      "expected": "返回冲突，原记录及界面读回不变。"
+    },
+    {
+      "environment": "edge-sqlite",
+      "layer": "e2e",
+      "subject": "role",
+      "id": "ROLE-INDEPENDENT",
+      "kind": "write",
+      "rule": {
+        "mode": "independent",
+        "count": 2
+      },
+      "steps": "用不同请求标识独立创建两次同名角色并读回。",
+      "expected": "每次独立创建均各新增一条记录，原记录保留。"
+    }
+  ]
+}

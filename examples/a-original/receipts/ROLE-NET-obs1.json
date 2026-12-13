@@ -1,0 +1,39 @@
+{
+  "project": "pilot-A",
+  "batch": "replay-693397529faecfdb",
+  "member": "web-261213010622",
+  "target": "edge-service",
+  "channel": "dev",
+  "environment": "edge-sqlite",
+  "layer": "e2e",
+  "subject": "role",
+  "caseId": "ROLE-NET",
+  "attemptId": "ROLE-NET-obs1",
+  "planSha256": "0fe0c48215a2d08c52d8d496ea6395ea75b1bb84e8745a5764112fae35b96272",
+  "runtimeSha256": "1017f056e57bbbb98399166665cac8f7694359342185934279e522a71afc6d0f",
+  "proof": "raw",
+  "countsOrigin": "offline-observation",
+  "counts": {
+    "discovered": 1,
+    "executed": 1,
+    "skipped": 0,
+    "failed": 0
+  },
+  "complete": true,
+  "exitCode": 0,
+  "facts": {
+    "before": [
+      "R1"
+    ],
+    "after": [
+      "R1",
+      "R2"
+    ],
+    "uiCount": 2,
+    "sameIntent": true,
+    "sameRequestId": false,
+    "committedBeforeDrop": true,
+    "responseLost": true,
+    "retried": true
+  }
+}

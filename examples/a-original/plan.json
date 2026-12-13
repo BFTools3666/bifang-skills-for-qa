@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "project": "pilot-A",
+  "batch": "replay-693397529faecfdb",
+  "member": "web-261213010622",
+  "target": "edge-service",
+  "channel": "dev",
+  "source": "replay",
+  "mode": "focus",
+  "artifactSha256": "1017f056e57bbbb98399166665cac8f7694359342185934279e522a71afc6d0f",
+  "originSha256": "693397529faecfdbead11a5962febcd90d2e18bc812dd1e0e4b9fc38e6138a61",
+  "cases": [
+    {
+      "environment": "edge-sqlite",
+      "layer": "e2e",
+      "subject": "role",
+      "id": "ROLE-NET",
+      "kind": "write",
+      "rule": {
+        "mode": "retry"
+      },
+      "steps": "提交角色，确认落库后中断回执，重试同一表单，再从独立会话和数据库读回。",
+      "expected": "只保留首次提交的角色，版本、权限与界面数量一致。"
+    }
+  ]
+}
