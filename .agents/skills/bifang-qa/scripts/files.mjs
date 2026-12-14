@@ -68,3 +68,28 @@ export function readBundle(input){
   }
   return evaluate(run,digest(plan),entries)
 }
+
+export function assertFields(value, allowed, label) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${label} 应为 JSON 对象`);
+  }
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) throw new Error(`${label} 包含未知字段 ${key}`);
+  }
+}
+
+// Never follow a link or a junction while locating member metadata or project rules.
+export function entry(base, relative) {
+  if (typeof relative !== 'string' || !relative) throw new Error('成员目录无效');
+  let file = base;
+  let stat;
+  for (const part of relative.split(/[\\/]/u)) {
+    if (!part || part === '.' || part === '..' || /[:\0]|[ .]$/u.test(part)) {
+      throw new Error('成员路径必须位于工作区内');
+    }
+    file = join(file, part);
+    stat = lstatSync(file, { throwIfNoEntry: false });
+    if (stat?.isSymbolicLink()) throw new Error('拒绝读取链接或联接目录');
+  }
+  return { file, stat };
+}

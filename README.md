@@ -1,8 +1,21 @@
 # 毕方 QA 能力包 0.1.0
 
-用于本地试跑和发布前并行复核。Node.js 22 或更新版本，标准库即可。无需 npm install、服务端、网络、全局安装或项目改造。包内三个历史案例只包含脱敏观察和摘要。没有附带应用、数据库、截图、真实账户或执行器。
+[毕方 Harness](https://github.com/BFTools3666/bifang-harness) 的测试人员通过 `qa.verify` 执行测试、复核证据并按目标交付验收报告。独立项目也可用 Node.js 22 或更新版本离线盘点和复核，工具只使用标准库。包内三个历史案例只包含脱敏观察和摘要。这些案例未附带应用、数据库、截图、真实账户或业务测试执行器。
 
-## 第一次试用
+## 在 Harness 中验收
+
+从 Harness 根目录执行。新项目随适配器同步并安装 QA，已有项目按 [受管层升级流程](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#检查与更新-skill) 补齐 QA 版本锁。
+
+```sh
+node scripts/harness.mjs load --role tester --root /path/to/workspace --project portal --task "专项回归和测试报告"
+node scripts/harness.mjs test --root /path/to/workspace --project portal
+```
+
+第一条命令自动加载 [测试人员的工作能力](.agents/skills/bifang-qa/SKILL.md)，通过 `--focus` 选择端侧能力时仍保留 QA。第二条执行已登记的单元测试。Harness 负责范围、流程、宿主环境和命令启动，QA 负责解析单测结果、执行已选 E2E、核验初始化和语义审查证据，以及检查应用更新和数据库迁移记录。正式发布与打包继续使用项目原有入口和本次授权。
+
+仅查看测试人员能力时，运行 `node scripts/harness.mjs packs sync --pack qa` 后执行 `node scripts/harness.mjs load --role tester`。本地并排检出两个仓库时可直接运行 `node scripts/harness.mjs load --role tester --packs-dir ..`。
+
+## 独立试用
 
 解压后进入有 pack.json 的目录，保留隐藏的 .agents 文件夹。在 PowerShell 中运行以下命令。输出目录必须是新目录，父目录须已存在。
 
@@ -48,15 +61,3 @@ node scripts/qa.mjs evaluate --input <新A批次> --input <新B批次> --out <�
 ```
 
 A 绑定 Web 构建号和服务摘要。B 绑定输入安装包，快照内容及重启前未替换沿用本机断言。已核对的三个制品标为 dev，其他摘要标记 unverified。现场还要独立检查运行映像。此适配器不执行程序、查询数据库或自动提交新测试。
-
-## 与 Harness 本地并行
-
-将 bifang-skills-for-qa 目录放在单独的能力包父目录，以下命令从 Harness 根目录运行。保留现有发布检查和配置。
-
-```text
-node scripts/harness.mjs validate --packs-dir <能力包父目录>
-node scripts/harness.mjs discover --packs-dir <能力包父目录> --query QA
-node scripts/harness.mjs load --packs-dir <能力包父目录> --role tester --select qa.verify
-```
-
-此方式只验证本地发现和加载。未登记远端仓库，未接管 CI 发布。

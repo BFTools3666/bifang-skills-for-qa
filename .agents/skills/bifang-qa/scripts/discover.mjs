@@ -1,5 +1,7 @@
 import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
+import { entry } from './files.mjs';
+import { validCommand } from './acceptance.mjs';
 
 const scopes = new Map([
   ['quick', '定位改动和直接调用方，跑定向单测，再从真实入口完成一次核心操作并独立读回。'],
@@ -60,23 +62,6 @@ const validId = value => typeof value === 'string' && idPattern.test(value);
 const array = input => Array.isArray(input) ? input : [];
 const unique = items => [...new Set(items)];
 
-// Only read a fixed set of metadata files. Reject junctions and both styles of
-// path separators before following a member or state directory on any host.
-function entry(base, relative) {
-  if (typeof relative !== 'string' || !relative) throw new Error('成员目录无效');
-  let file = base;
-  let stat;
-  for (const part of relative.split(/[\\/]/u)) {
-    if (!part || part === '.' || part === '..' || /[:\0]|[ .]$/u.test(part)) {
-      throw new Error('成员路径必须位于工作区内');
-    }
-    file = path.join(file, part);
-    stat = lstatSync(file, { throwIfNoEntry: false });
-    if (stat?.isSymbolicLink()) throw new Error('拒绝读取链接或联接目录');
-  }
-  return { file, stat };
-}
-
 function read(base, relative) {
   const { file, stat } = entry(base, relative);
   if (!stat) return;
@@ -107,8 +92,7 @@ function stateDirectory(base, root, member) {
 
 function routeCounts(config, warnings) {
   function count(key, routes) {
-    const valid = array(routes).filter(r => typeof r?.command === 'string' && /^[a-z0-9][a-z0-9._-]*$/iu.test(r.command)
-      && typeof r.cwd === 'string' && Array.isArray(r.args) && r.args.every(a => typeof a === 'string' && !a.includes('\0')));
+    const valid = array(routes).filter(validCommand);
     if (routes !== undefined && (!Array.isArray(routes) || routes.length !== valid.length)) warnings.push(key + ' 包含无效命令登记。');
     return valid.length;
   }

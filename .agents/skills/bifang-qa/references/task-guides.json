@@ -1,0 +1,18 @@
+[
+  {
+    "file": "references/journeys.md",
+    "triggers": ["冒烟测试", "专项回归", "全量验收", "UI 走查", "故障恢复", "发布前验收", "测试计划"]
+  },
+  {
+    "file": "references/input.md",
+    "triggers": ["测试证据", "验收报告", "测试报告", "回执复核", "离线复核", "证据回放"]
+  },
+  {
+    "file": "references/app-update-check.md",
+    "triggers": ["应用更新", "整包升级", "强制升级", "强更", "安装包签名", "OTA", "客户端更新", "首次上传", "上传目录", "app-update"]
+  },
+  {
+    "file": "references/database-migration-check.md",
+    "triggers": ["数据库迁移", "生产切换", "迁移台账", "database migration"]
+  }
+]
