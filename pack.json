@@ -2,19 +2,32 @@
   "schemaVersion": 1,
   "id": "qa",
   "title": "毕方 QA 测试与证据验收",
+  "repository": {
+    "url": "https://github.com/BFTools3666/bifang-skills-for-qa",
+    "branch": "main"
+  },
   "capabilities": [
     {
       "id": "qa.verify",
-      "title": "项目测试与发布前证据验收",
+      "title": "测试人员验收、测试执行与证据复核",
       "keywords": [
         "QA",
+        "测试人员",
+        "单元测试",
+        "语义审查",
+        "制品验收",
+        "测试报告",
         "E2E",
         "发布前测试",
         "回归",
         "冒烟",
         "验收",
         "故障恢复",
-        "UI 走查"
+        "UI 走查",
+        "应用更新",
+        "数据库迁移",
+        "app-update check",
+        "migration check"
       ],
       "phase": "verify",
       "skill": ".agents/skills/bifang-qa/SKILL.md"
