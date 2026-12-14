@@ -13,35 +13,35 @@ const scopes = new Map([
 
 // Each target has a small user journey and a deeper failure/recovery exercise.
 const journeys = {
-  'react-web': [
+  'react-web': () => [
     'React Web：在 Edge 用新会话访问部署后的静态站点，鼠标和键盘走完主流程，刷新深层链接并核对结果。',
     '验证多标签、会话失效和旧缓存更新。若可切换身份，延迟旧响应，观察新旧页面有无串用数据。',
   ],
-  'plasmo-extension': [
+  'plasmo-extension': () => [
     'Plasmo：在目标浏览器装入对应扩展制品，从工具栏和适用页面触发功能，核对页面实际变化。',
     '按声明区分 Chrome MV3 和 Firefox MV2。检查拒绝权限、后台重启、跨标签同步及升级后的扩展存储。',
   ],
-  tauri: [
+  tauri: () => [
     'Tauri：在目标系统安装并启动交付包，用原生窗口完成任务，关闭后重开核对数据与窗口状态。',
     '用旧版隔离资料升级，再卸载重装。按启用项验证托盘、单实例、深链接、全局快捷键及权限拒绝。',
   ],
-  nsh: [
+  nsh: () => [
     'NSH：按已启用的桌面、移动、Web 或终端目标分别启动对应产物，完成核心任务并重开读回。',
     '区分开发宿主、安装包、模拟器与真机。按端验证多窗口恢复、移动安全区及前后台、浏览器刷新或终端键盘导航。',
   ],
-  'go-server': [
+  'go-server': () => [
     'Go 服务：解压目标系统和架构的服务包，在隔离端口启动，从正常客户端调用业务入口并核对真实结果。',
     '检验配置缺失、依赖不可用、超时取消与重启恢复，核对失败请求没有留下意外写入或残余进程。',
   ],
-  'rust-server': [
+  'rust-server': () => [
     'Rust 服务：从归档副本启动，核对健康探针后再走实际业务请求，独立读取结果并检查服务重启。',
     '验证中间件拒绝、并发写入及失败恢复。按启用项核对缓存失效、队列重投、对象存储或流式连接取消。',
   ],
-  cli: [
+  cli: () => [
     'Rust CLI：在独立工作目录运行交付二进制，执行一条只读业务命令，分别核对退出码、标准输出与错误输出。',
     '覆盖未知参数、含空格和中文路径、缺失资料。验证结构化输出可解析、错误归属正确、只读操作未改动文件。',
   ],
-  mcp: [
+  mcp: () => [
     'Rust stdio MCP：用实际目标客户端连接交付二进制，初始化、列出工具并调用只读工具，核对返回内容。',
     '验证无效参数、取消、断连和再次连接。检查普通日志未混入协议输出，客户端兼容性按实际客户端单列。',
   ],
@@ -104,22 +104,24 @@ function routeCounts(config, warnings) {
   return { unit, e2e };
 }
 
-function inferTargets(root, member, bindings, capabilities, config) {
+function inferTargets(root, member, bindings, capabilities, config, registered) {
   const hints = new Set();
-  const pkg = read(root, 'package.json');
   const tech = array(member?.technologies).filter(v => typeof v === 'string').map(v => v.toLowerCase());
-  const scripts = Object.keys(pkg?.scripts ?? {});
-  const deps = { ...pkg?.dependencies, ...pkg?.devDependencies };
   const signals = [...capabilities, ...Object.keys(bindings), ...array(config?.test?.unit).map(r => r?.capability)];
   for (const type of Object.keys(journeys)) {
     if (signals.some(v => typeof v === 'string' && v.startsWith(type + '.')) ||
         tech.includes(type.replaceAll('-', ' '))) hints.add(type);
   }
-  const has = name => entry(root, name).stat?.isFile();
-  if (has('nsh.json') || scripts.some(s => s.startsWith('nsh:'))) hints.add('nsh');
-  if (has('src-tauri/tauri.conf.json') || has('tauri.conf.json') || deps['@tauri-apps/api']) hints.add('tauri');
-  if (tech.includes('plasmo') || deps.plasmo) hints.add('plasmo-extension');
-  if (deps.react && deps.vite && !['plasmo-extension', 'nsh', 'tauri'].some(t => hints.has(t))) hints.add('react-web');
+  if (tech.includes('plasmo')) hints.add('plasmo-extension');
+  if (!registered.length) {
+    const pkg = read(root, 'package.json');
+    const deps = { ...pkg?.dependencies, ...pkg?.devDependencies };
+    const has = name => entry(root, name).stat?.isFile();
+    if (has('nsh.json') || Object.keys(pkg?.scripts ?? {}).some(s => s.startsWith('nsh:'))) hints.add('nsh');
+    if (has('src-tauri/tauri.conf.json') || has('tauri.conf.json') || deps['@tauri-apps/api']) hints.add('tauri');
+    if (deps.plasmo) hints.add('plasmo-extension');
+    if (deps.react && deps.vite && !['plasmo-extension', 'nsh', 'tauri'].some(t => hints.has(t))) hints.add('react-web');
+  }
   for (const { id } of array(member?.development).filter(Boolean)) {
     if (id === 'cli' || id === 'cli-run') hints.add('cli');
     if (id === 'mcp-stdio') hints.add('mcp');
@@ -130,9 +132,9 @@ function inferTargets(root, member, bindings, capabilities, config) {
 function plan(mode, targets, capabilities) {
   const checks = [scopes.get(mode), '用必测 ID 核对实际执行和断言。首次接入或工具变更时验证正例、故意失败和零用例均得到预期判定。'];
   const detailed = ['focus', 'full', 'release'].includes(mode);
-  for (const type of targets) checks.push(...journeys[type].slice(0, detailed ? 2 : 1));
+  for (const type of targets) checks.push(...journeys[type]().slice(0, detailed ? 2 : 1));
   if (detailed) {
-    if (targets.some(t => !['cli', 'mcp', 'go-server', 'rust-server'].includes(t))) {
+    if (targets.some(t => ['react-web', 'plasmo-extension', 'tauri', 'nsh'].includes(t))) {
       checks.push('按首次使用者视角寻找真实入口，区分可见、可操作与完成。检查空态、报错、窄窗、缩放和键盘焦点，比较修复前后的操作步数。');
     }
     if (targets.length > 1) checks.push('对共享业务使用同一组合成输入跨端核对结果，逐端记录独立制品与未验证目标。');
@@ -151,13 +153,16 @@ function inspectMember(base, member, mode) {
   const config = read(state, 'stages.json');
   const selection = read(state, 'bifang/capabilities.json');
   const inventory = read(state, 'bifang/inventory.json');
-  const bindings = read(state, 'rust-adapters.json')?.adapters ?? {};
   const capabilities = unique([...array(selection?.selected), ...array(inventory?.active),
     ...array(inventory?.selection?.selected)].filter(c => typeof c === 'string' && /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/u.test(c))).sort();
+  const registered = Object.keys(journeys).filter(t => capabilities.includes(t + '.adapter'));
+  const bindings = !registered.length || registered.some(t => t === 'cli' || t === 'mcp')
+    ? read(state, 'rust-adapters.json')?.adapters ?? {} : {};
   const platforms = unique([...array(member?.targetPlatforms), ...array(creation?.targetPlatforms),
     ...Object.values(bindings).flatMap(b => array(b?.targetPlatforms))].filter(validId));
-  const targets = inferTargets(root, member, bindings, capabilities, config);
-  const inferredTargets = targets.filter(t => !capabilities.includes(t + '.adapter'));
+  const candidates = inferTargets(root, member, bindings, capabilities, config, registered);
+  const inferredTargets = candidates.filter(t => !registered.includes(t));
+  const targets = registered.length ? registered : candidates;
   const warnings = [];
   if (!capabilities.length) warnings.push('未读取到受管能力清单，需核对项目实际入口。');
   if (!targets.length) warnings.push('未识别具体端，请按实际交付形式补充测试。');

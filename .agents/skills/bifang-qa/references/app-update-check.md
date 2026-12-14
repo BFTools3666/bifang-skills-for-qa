@@ -27,4 +27,4 @@ node scripts/harness.mjs app-update check --root <规则所在仓库根> [--proj
 
 命令返回 `gate`、授权状态和证据明细。退出码表示证据记录能否读入和复核，`gate.scope: "submitted-checks"` 表示检查的范围是提交的条件和授权。执行角色逐项对照 SOP 和本次项目规则补齐适用证据，再用项目的真实入口验证制品和执行发布。将安装包签名、公证、回执及 OTA 信任分别填写，缺少可选签名或回执时附实测处理结果。
 
-**签名默认不是门禁。** 安装包未签名、未公证或缺构建回执时，照常上传、发布和下载，在 `checks` 中如实记录签名状态（例如 `kind: "command"`、`status: "not-applicable"`，并在 `summary` 写明“未签名”）。只有项目规则或分发平台（应用商店、企业策略、Tauri Updater 的 `.sig`、NSH OTA 包签名等）确实要求签名时，才给该项加 `requirement`，此时签名未通过会阻断。没有 `requirement` 的检查项无论状态如何都不阻断。
+**签名默认不是门禁。** 安装包未签名、未公证或缺构建回执时，照常上传、发布和下载，在 `checks` 中如实记录签名状态（例如 `kind: "command"`、`status: "not-applicable"`，并在 `summary` 写明“未签名”）。只有项目规则或分发平台（应用商店、企业策略、所选更新协议的包签名等）确实要求签名时，才给该项加 `requirement`，此时签名未通过会阻断。没有 `requirement` 的检查项无论状态如何都不阻断。

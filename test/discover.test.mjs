@@ -23,7 +23,7 @@ function fixture(t) {
 
 const route = { command: 'node', args: ['private-argument'], cwd: '.' };
 
-test('B 型 Workspace 同时列出 CLI 和未登记的 NSH，不执行命令或泄露原始字段', t => {
+test('已登记 CLI 时仅提示额外宿主线索，不加载其走查项或泄露原始字段', t => {
   const { root, put } = fixture(t);
   put('workspace.json', { projects: [
     { id: 'mix', directory: 'app', technologies: ['NSH', 'Rust'], targetPlatforms: ['windows', 'macos'] },
@@ -31,17 +31,18 @@ test('B 型 Workspace 同时列出 CLI 和未登记的 NSH，不执行命令或�
   put('app/.harness/bifang/capabilities.json', { selected: ['cli.adapter'] });
   put('app/.harness/bifang/inventory.json', { active: ['cli.package', 'rust.core'], token: 'private-field' });
   put('app/.harness/stages.json', { test: { unit: [route, route], e2e: [] }, beta: { e2e: [] }, release: { e2e: [] } });
-  put('app/package.json', { scripts: { 'nsh:test': 'private-command' } });
+  writeFileSync(path.join(root, 'app/package.json'), 'irrelevant malformed manifest');
   const result = discover(root);
   const [member] = result.projects;
   assert.equal(result.mode, 'release');
-  assert.deepEqual(member.targets, ['nsh', 'cli']);
+  assert.deepEqual(member.targets, ['cli']);
   assert.deepEqual(member.inferredTargets, ['nsh']);
   assert.deepEqual(member.platforms, ['windows', 'macos']);
   assert.deepEqual(member.capabilities, ['cli.adapter', 'cli.package', 'rust.core']);
   assert.deepEqual(member.stages, { unit: 2, e2e: { test: 0, beta: 0, release: 0 } });
   assert.match(result.warnings[0], /E2E 未登记.*test、beta、release/u);
-  assert.match(member.checks.join(' '), /跨端/u);
+  assert.match(member.checks.join(' '), /Rust CLI/u);
+  assert.doesNotMatch(member.checks.join(' '), /NSH|跨端|窄窗/u);
   assert.doesNotMatch(JSON.stringify(result), /private-|bifang-qa-discovery-|租户|福利卡/u);
 });
 
@@ -54,6 +55,7 @@ test('集中状态与成员独立状态按成员读取，筛选不访问其他�
   ] });
   put('web/package.json', {});
   put(state + '/bifang/capabilities.json', { selected: ['react-web.adapter', 'react.auth-session'] });
+  writeFileSync(path.join(root, state, 'rust-adapters.json'), 'irrelevant malformed bindings');
   put(state + '/stages.json', { test: { e2e: [route] }, beta: { e2e: [{}] }, release: { e2e: [route, route] } });
   const [site] = discover(root, { projects: ['site'] }).projects;
   assert.deepEqual(site.targets, ['react-web']);
