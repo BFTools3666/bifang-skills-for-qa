@@ -54,6 +54,7 @@ source 取 live（本轮执行）、fixture（合成）、replay（历史回放�
 
 | kind 与 rule | facts 的必要含义 |
 |---|---|
+| contrast · state、minRatio | 指定状态的均匀 sRGB 底色与文字。`facts` 示例为 `{"state":"hover","surface":"solid-srgb","background":"#ffffff","overlays":[{"color":"#000000","opacity":0.04}],"foreground":"#737373","textOpacity":1}`。按绘制顺序从底向上合成后计算相对亮度比。遮罩为空时传 `[]`，透明度为 0 到 1，阈值为 1 到 21。非均匀底色、组透明、状态不符或缺数据另取实际渲染证据。 |
 | assertions · keys 数组 | 每个键对应一条独立、可复核的布尔观察。可用于已有项目断言 |
 | write · mode 为 retry、restartRetry | before 为首次已提交且回执丢失时的选定记录指纹数组，after 为同一意图重试后的指纹数组。uiCount 为独立会话数量。sameIntent、committedBeforeDrop、responseLost、retried 均为真。重启后重试还要 restartedBeforeRetry |
 | write · conflict / independent | 同样记录 before、after、uiCount。冲突要求 sameIntent、changedPayload、rejected。独立新建要求 newIntent，rule.count 默认 1，before 取独立操作前的同名记录。指纹包含稳定身份及关键内容 |

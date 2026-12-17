@@ -1,3 +1,4 @@
+import { qualityCases } from '../.agents/skills/bifang-qa/scripts/quality-cases.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { evaluate, combine } from '../.agents/skills/bifang-qa/scripts/evaluate.mjs'
@@ -149,5 +150,32 @@ test('独立对照出现冲突时，不能只选择数组比较的成功结果',
   ]){
     const c=plan('x',{kind:'backup',rule:{mode,allowDriverReadback:true}})
     assert.notEqual(decide(run([c]),[proof(c,{facts})]).code,0)
+  }
+})
+
+test('十二项候选用例均能进入已有判定，逐条验证正例、反例和缺证',()=>{
+  const topics=['T','D'].flatMap(prefix=>[1,2,3,4,5,6].map(n=>prefix+'0'+n))
+  const rows=qualityCases(topics)
+  assert.deepEqual([...new Set(rows.map(c=>c.subject))],topics)
+  assert.equal(new Set(rows.map(c=>c.id)).size,rows.length)
+  for(const c of rows){
+    const verify=facts=>decide(run([c],{mode:'focus'}),[proof(c,{facts})]).code
+    assert.equal(verify({}),2,c.id)
+    if(c.kind==='contrast'){
+      const facts={state:'hover',surface:'solid-srgb',background:'#ffffff',foreground:'#737373',textOpacity:1,overlays:[]}
+      assert.equal(verify(facts),0)
+      assert.equal(decide(run([c]),[proof(c,{facts})]).code,2)
+      const hover={...facts,overlays:[{color:'#000000',opacity:0.04}]}
+      assert.equal(verify(hover),1)
+      assert.equal(verify({...hover,foreground:'#707070'}),0)
+      assert.equal(verify({...facts,state:'default'}),2)
+      assert.equal(verify({...facts,surface:'gradient'}),2)
+      assert.equal(verify({...facts,overlays:[{color:'#000000',opacity:2}]}),2)
+      assert.equal(verify({...facts,textOpacity:0.5}),1)
+      continue
+    }
+    const good=Object.fromEntries(c.rule.keys.map(k=>[k,true]))
+    assert.equal(verify(good),0,c.id)
+    for(const key of c.rule.keys) assert.equal(verify({...good,[key]:false}),1,c.id+'.'+key)
   }
 })

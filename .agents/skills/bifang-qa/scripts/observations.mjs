@@ -143,7 +143,29 @@ function capacity(f, r) {
     ? pass('实测峰值、时长、延迟与错误率满足所列目标') : fail('实测延迟或错误率超出目标');
 }
 
-const checks = new Map(Object.entries({ write, backup, ui, fault, capacity }));
+// Solid, encoded sRGB layers in paint order. Complex backgrounds need host evidence.
+function contrast(f, r) {
+  const rgb = value => typeof value === 'string' && /^#[0-9a-f]{6}$/iu.test(value);
+  const channels = value => value.slice(1).match(/../gu).map(pair => parseInt(pair, 16) / 255);
+  const opacity = n => Number.isFinite(n) && n >= 0 && n <= 1;
+  const blend = (base, color, alpha) => channels(color).map((v, i) => alpha * v + (1 - alpha) * base[i]);
+  const luminance = color => color.reduce((y, c, i) =>
+    y + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4), 0);
+  if (!text(r.state) || f.state !== r.state || !Number.isFinite(r.minRatio) || r.minRatio < 1 || r.minRatio > 21 ||
+      f.surface !== 'solid-srgb' || !rgb(f.background) || !rgb(f.foreground) ||
+      !opacity(f.textOpacity) || !Array.isArray(f.overlays)) return blocked('缺少对应状态的均匀 sRGB 表面、文字或阈值');
+  let background = channels(f.background);
+  for (const layer of f.overlays) {
+    if (!record(layer) || !rgb(layer.color) || !opacity(layer.opacity)) return blocked('叠色数据不完整');
+    background = blend(background, layer.color, layer.opacity);
+  }
+  const a = luminance(background), b = luminance(blend(background, f.foreground, f.textOpacity));
+  const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const detail = '文字对比度约 ' + ratio.toFixed(3) + '∶1，目标 ' + r.minRatio + '∶1';
+  return ratio >= r.minRatio ? pass(detail) : fail(detail);
+}
+
+const checks = new Map(Object.entries({ write, backup, ui, fault, capacity, contrast }));
 export function observe(kind, facts, rule = {}) {
   if (!record(facts) || !record(rule)) return blocked('缺少结构化观察或规则');
   return checks.has(kind) ? checks.get(kind)(facts, rule) : blocked('未识别观察类型');

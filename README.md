@@ -2,6 +2,10 @@
 
 [毕方 Harness](https://github.com/BFTools3666/bifang-harness) 的测试人员通过 `qa.verify` 执行测试、复核证据并按目标交付验收报告。独立项目也可用 Node.js 22 或更新版本离线盘点和复核，工具只使用标准库。包内三个历史案例只包含脱敏观察和摘要。这些案例未附带应用、数据库、截图、真实账户或业务测试执行器。
 
+## 选择专项用例
+
+从包根运行 `node scripts/qa.mjs cases --topic T01 --topic D01` 输出候选用例。T01 至 T06 覆盖异步、性能、文件、数据库、字形和补丁，D01 至 D06 覆盖色彩、排版、图标、布局、构图与交互。按 [QA 入口](.agents/skills/bifang-qa/SKILL.md) 选择适用项、补齐计划和实测证据，再用 `evaluate` 复核。
+
 ## 在 Harness 中验收
 
 从 Harness 根目录执行。新项目随适配器同步并安装 QA，已有项目按 [受管层升级流程](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#检查与更新-skill) 补齐 QA 版本锁。

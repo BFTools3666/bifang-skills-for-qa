@@ -27,7 +27,17 @@
         "应用更新",
         "数据库迁移",
         "app-update check",
-        "migration check"
+        "migration check",
+        "专项验收",
+        "异步验收",
+        "性能验收",
+        "文件恢复验收",
+        "数据库类型验收",
+        "字形验收",
+        "框架补丁验收",
+        "视觉验收",
+        "对比度验收",
+        "交互验收"
       ],
       "phase": "verify",
       "skill": ".agents/skills/bifang-qa/SKILL.md"

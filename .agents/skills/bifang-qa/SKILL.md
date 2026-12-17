@@ -24,6 +24,12 @@ node scripts/qa.mjs preflight --input <动作预算.json>
 
 ## 2. 执行本次适用的验收
 
+在本技能目录执行 `node scripts/qa.mjs cases --topic T01 --topic D01` 获取候选用例。按本轮适用范围选择，替换隔离环境、对象、阈值和步骤后写入已有 `plan.cases`，按 [输入格式](references/input.md) 绑定计划和实测记录。候选用例没有测试结果。
+
+[T01 异步](references/async-consistency.md) · [T02 性能](references/performance-and-resources.md) · [T03 文件](references/file-recovery.md) · [T04 数据库](references/database-type-consistency.md) · [T05 字形](references/text-rendering.md) · [T06 补丁](references/framework-patches.md) · [D01 至 D05 视觉](references/visual-quality.md) · [D06 交互](references/interaction-continuity.md)
+
+静态检查记录依赖与结构，单测记录算法与状态，组件测试记录模拟交互，渲染检查记录真实画面，宿主运行记录生命周期，真机记录设备和实际输入。逐项交回通过、失败、待补证和有依据的不适用项。
+
 - **单元测试**。从 Harness 根运行 `node scripts/harness.mjs test --root <Workspace> --project <ID>`，多成员重复传入 `--project`。也可在 Workspace 运行 `pnpm run test <ID>`。按成员状态目录的 `stages.json` 执行 `test.unit`，每个已选适配器须有入口，每条命令须成功并报告实际通过的用例。空跑、失败或缺项保留证据并阻断对应门禁。
 - **E2E**。按本次选择核对 `test.e2e`、`beta.e2e` 或 `release.e2e`。启用后无对应命令须报告缺口。源码发布在更新引用前执行。制品 E2E 由已授权的 `build --apply` 或 `ship --apply` 在归档副本上执行，核对 `BIFANG_ARTIFACTS` 指向的实际文件。分开记录源码、制品与手工补测结果。
 - **语义审查**。选中时按 [Ponytail Review](https://github.com/BFTools3666/bifang-harness/blob/main/.agents/skills/bifang-role-developer/references/ponytail/ponytail-review/SKILL.md) 对照确认的行为和接口，检查实际调用方、失败路径、错误处理与回归测试。逐成员提供 `file`（绝对路径）、`sha256`、`sourceHead`（被审查的完整提交）和 `summary`。核对文件摘要和本次发布提交，记录跳过原因及风险。

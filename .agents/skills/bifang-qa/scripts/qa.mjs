@@ -1,3 +1,4 @@
+import {qualityCases} from './quality-cases.mjs'
 import {parseArgs} from 'node:util'
 import {combine,check} from './evaluate.mjs'
 import {readBundle,parse,read,encode} from './files.mjs'
@@ -5,6 +6,7 @@ import {report} from './report.mjs'
 import {discover,preflight} from './discover.mjs'
 
 const usage=`QA · 离线命令
+  node scripts/qa.mjs cases --topic T01 [--topic D01]  只输出候选用例
   node scripts/qa.mjs discover --root 项目目录 [--mode release] [--project 成员ID]
   node scripts/qa.mjs preflight --input 动作数组.json
   node scripts/qa.mjs evaluate --input 批次目录 [--input 其他批次] --out 新目录
@@ -13,6 +15,7 @@ const usage=`QA · 离线命令
   发现命令仅输出清单。预检仅核对输入的数据。均不启动业务程序。`
 const string={type:'string'},list={type:'string',multiple:true}
 const options=new Map([
+  ['cases',{topic:list}],
   ['discover',{root:string,mode:string,project:list}],
   ['preflight',{input:string}],
   ['evaluate',{input:list,out:string}]
@@ -23,6 +26,10 @@ function main([cmd,...args]){
   let v
   try{v=parseArgs({args,options:options.get(cmd),strict:true}).values}
   catch{throw Error('参数无效，使用 --help 查看用法')}
+  if(cmd==='cases'){
+    process.stdout.write(encode({cases:qualityCases(v.topic)}))
+    return 0
+  }
   if(cmd==='discover'){
     check(v.root,'缺少 --root')
     const data=discover(v.root,{mode:v.mode,projects:v.project})
