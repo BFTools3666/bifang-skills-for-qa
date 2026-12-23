@@ -84,7 +84,7 @@ test('V07 and V18 distinguish the export, import and restore, ignoring aggregate
 test('V18 and V19 empty input needs a clear refusal and absence of side effects', () => {
   const rule = { mode: 'empty' };
   const facts = { initialCount: 0, feedback: 'empty', fileWritten: false, queued: false };
-  check('backup', rule, { ...facts, status: 'passed-with-empty-defect',
+  check('backup', rule, { ...facts, status: 'passed',
     feedback: 'success', fileWritten: true, importRejected: true }, 'fail');
   check('backup', rule, facts, 'pass');
   check('backup', rule, { ...facts, queued: true }, 'fail');

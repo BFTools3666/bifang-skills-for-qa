@@ -11,7 +11,7 @@ description: "毕方 Harness 测试人员的工作能力，也用于独立项目
 
 在 Harness 根目录执行 `node scripts/harness.mjs load --root <Workspace> --project <ID> --role tester --task <业务描述>`。随角色加载的 `qa.verify` 提供以下步骤。专项可加 `--focus <能力 ID>`。独立项目省略 `--project`。尚未接入 Harness 的项目可直接使用本技能的离线工具。
 
-首次试用完整的独立能力包时，可在含 `pack.json` 的包根运行 `node scripts/demo.mjs --out ./qa-demo`。它会核对四份示例报告，其中两份历史失败、一份专项通过、一份合成受阻。仅安装了本技能目录时跳过演示。
+首次试用完整的独立能力包时，可在含 `pack.json` 的包根运行 `node scripts/demo.mjs --out ./qa-demo`。它会生成并核对三份合成报告，分别为通过、失败和受阻。仅安装了本技能目录时跳过演示。
 
 从本技能目录用 Node.js 22 或更新版本运行 [QA 工具](scripts/qa.mjs)。Workspace 按本轮范围重复传入 `--project`。按 [项目分流与走查](references/journeys.md) 选择 quick、focus、full、release 或 inspect。源码发布只核对本次选定的源码检查。对正式交付物的放行建议需要相应制品和宿主证据。
 
