@@ -1,30 +1,30 @@
 # 数据库迁移证据检查
 
-从 Harness 检出目录运行，把 `--root` 指向包含规则文件的仓库根。Monorepo 先确认成员，再用根级和成员规则文件相对于 Git 根的路径。
+从 Harness 检出目录运行，把 `--root` 指向包含规则文件的仓库根。Monorepo 先确认成员，规则文件路径一律相对于 `--root`。
 
 ```sh
 node scripts/harness.mjs migration check --root <规则所在仓库根> [--project <ID>] --request <证据JSON文件>
 ```
 
-规则在 Workspace 根时，指定 `--project <ID>` 使用该成员锁定的 QA 版本。规则文件路径仍相对于 `--root`。
+规则在 Workspace 根时，指定 `--project <ID>` 使用该成员锁定的 QA 版本。
 
-新的生产变更请求使用 `"schemaVersion": 2`。引用目标项目、运行记录或脱敏的证据编号及摘要。保留没有版本字段或填写 `1` 的旧请求，旧格式只复核备份、隔离演练与生产授权。
+请求须填写 `"schemaVersion": 2`。引用目标项目、运行记录或脱敏的证据编号及摘要。
 
 | 字段 | 内容 |
 | --- | --- |
-| `target` | `instance`、`dialect`、实际 `version` 和待执行的 `migration`。实例标识须能唯一识别具体数据库。`target` 只接受这五个字段，把发布提交和迁移标识或摘要一起写进 `migration` 字符串，例如 `"a1b2c3d:V20261208_001__add_order_note"`，后续各处的 `migration` 须逐字相同。适用历史迁移记录时填写 `historyRequired: true`。 |
-| `rules` | 写入已核实且适用于本次生产迁移的条款。出处用 `{file, line, text}`，其中 `file` 是仓库内相对路径，`line` 从 1 起，`text` 为该行完整原文。可用 `backup`、`rehearsal`、`dialect`、`isolation`、`authorization` 记录各自条款，每个键的值是单个出处对象，不是数组。同一条款可写进多个键。只写项目实际存在的条款，写了的条件未满足时 `blocking` 引用该条款。未写 `rules.backup` 时，备份缺失只在 `backup` 中报告，不阻断。授权总会检查，第 2 版的只读核对、演练和切换也总会检查，未写条款时 `blocking` 引用 Harness 的 SOP。 |
+| `target` | `instance`、`dialect`、实际 `version` 和待执行的 `migration`。实例标识须能唯一识别具体数据库。`target` 只接受这四个字段和可选的 `historyRequired`，把发布提交和迁移标识或摘要一起写进 `migration` 字符串，例如 `"a1b2c3d:V20261208_001__add_order_note"`，后续各处的 `migration` 须逐字相同。适用历史迁移记录时填写 `historyRequired: true`。 |
+| `rules` | 写入已核实且适用于本次生产迁移的条款。出处用 `{file, line, text}`，其中 `file` 是仓库内相对路径，`line` 从 1 起，`text` 为该行完整原文。可用 `backup`、`rehearsal`、`dialect`、`isolation`、`authorization` 记录各自条款，每个键的值是单个出处对象，不是数组。同一条款可写进多个键。只写项目实际存在的条款，写了的条件未满足时 `blocking` 引用该条款。未写 `rules.backup` 时，备份缺失只在 `backup` 中报告，不阻断。授权总会检查，只读核对、演练和切换也总会检查，未写条款时 `blocking` 引用 Harness 的 SOP。 |
 | `rules.version` | 有版本条款时填写 `{mode, source}`。条款明确要求与目标库版本一致时用 `exact`，条款要求按 SQL 核对兼容性时用 `compatible`。 |
 | `rules.location` | 条款明确限定执行地点时填写 `{value, source}`，`value` 对应 `local` 或 `remote`。助手选定的演练地点写在候选项，作为可替换方案。 |
-| `rules.rehearsalCases` | 第 2 版可为明确要求执行的演练场景逐项记录规则出处，例如 `{repeat: {file, line, text}}`。有出处的场景须实测通过。 |
+| `rules.rehearsalCases` | 可为明确要求执行的演练场景逐项记录规则出处，例如 `{repeat: {file, line, text}}`。有出处的场景须实测通过。 |
 | `backup` | `{instance, pointInTime, recoverability}`。填写与生产目标匹配的实例、带时区的 ISO 8601 时间点，以及已核实的可恢复性证据引用。按引用的项目条款核对备份时效和恢复要求。 |
-| `authorization` | `{instance, migration, reference, scope}`。填写有效生产执行授权及其出处。第 2 版的 `scope` 是字符串数组，逐项列出服务、实例和网关配置的稳定标识，须包含 `cutover.scope` 的每一项。 |
+| `authorization` | `{instance, migration, reference, scope}`。填写有效生产执行授权及其出处。`scope` 是字符串数组，逐项列出服务、实例和网关配置的稳定标识，须包含 `cutover.scope` 的每一项。 |
 | `candidates` | 按已知资源的核查顺序记录候选项。每项填写 `id`、`location`（`local` 或 `remote`）、`authorized`、`available`。后两项为布尔值。可用且获准使用的数据库副本还填写 `instance`、`dialect`、实际 `version` 和隔离证据 `isolation`。 |
 | `candidates[].compatibility` | 版本不同时，记录 `{status, detail, migration, targetVersion, environmentVersion}`。用 `compatible`、`incompatible` 或 `unknown` 表示判断。`detail` 写明影响本次执行的实际 SQL、语法、扩展或配置及证据。已发现相关的兼容性问题时，即使版本相同也要记录。 |
-| `candidates[].rehearsal` | 演练完成后填写 `{migration, reference, assertions, history?}`。`reference` 指向本次运行结果，`assertions` 列出通过的结构或数据断言，`history` 记录历史迁移核对结果。`target.historyRequired` 为 `true`，或 `inspection.ledger.status` 为 `matched`、`known-difference` 时，`history` 必填。 |
+| `candidates[].rehearsal` | 演练完成后填写 `{migration, reference, assertions, history?}`。`reference` 指向本次运行结果，`assertions` 列出通过的结构或数据断言，`history` 用字符串记录历史迁移核对结果或证据编号。`target.historyRequired` 为 `true`，或 `inspection.ledger.status` 为 `matched`、`known-difference` 时，`history` 必填。 |
 | `inventoryComplete` | 已查完授权范围内的候选和替代路径才填写 `true`。已核实的备份可用于准备实际隔离副本，准备好后再登记该副本。 |
 
-第 2 版补充以下字段。
+还需填写以下字段。
 
 | 字段 | 内容 |
 | --- | --- |
@@ -36,10 +36,10 @@ node scripts/harness.mjs migration check --root <规则所在仓库根> [--proje
 
 `target` 和 `rules` 必填，`rules` 可为空对象 `{}`。尚缺的证据字段可省略。检查器核对规则出处、身份绑定和证据状态。实际条款的适用性、SQL 行为、备份时效和证据真实性由操作者核验：检查器不会查证证据编号是否真实存在，`ready` 只表示记录齐全。禁止用 `TBD` 等占位编号凑出 `ready`，缺真实证据时保留缺口并如实报告。参考时保留实际命令、制品和可定位的运行记录，报告只放证据引用和摘要。
 
-- `backup`、`rehearsal` 与 `authorization` 分别报告。没有合格候选时，盘点未完成为 `pending`，盘点已完成为 `blocked`。第 2 版另列每种适用场景的证据和来源。存在经核实的失败场景时报告 `failed`。
-- `production.status` 是执行前检查。若为 `hold`，按 `blocking` 的规则出处、适用阶段与最小补齐条件核查替代路径。成功退出表示检查报告已生成。项目入口负责生产操作，用独立的 `postCutover.status` 复核执行及上线结果。
+- `backup`、`rehearsal` 与 `authorization` 分别报告。没有合格候选时，盘点未完成为 `pending`，盘点已完成为 `blocked`。另列每种适用场景的证据和来源。存在经核实的失败场景时报告 `failed`。
+- `production.status` 是执行前检查。命令退出码 0 只表示检查报告已生成，`hold` 时同样为 0，能否执行以 `production.status` 为准。若为 `hold`，按 `blocking` 的规则出处、适用阶段与最小补齐条件核查替代路径。项目入口负责生产操作，用独立的 `postCutover.status` 复核执行及上线结果。
 
-第 2 版证据齐全、`production.status` 为 `ready` 的最小示例如下。规则文件第 3 行为 `- 生产迁移前必须有 24 小时内的备份`。证据编号换成项目实际的运行记录。
+证据齐全、`production.status` 为 `ready` 的最小示例如下。规则文件第 3 行为 `- 生产迁移前必须有 24 小时内的备份`。证据编号换成项目实际的运行记录。
 
 ```json
 {

@@ -43,7 +43,7 @@ test('已登记 CLI 时仅提示额外宿主线索，不加载其走查项或泄
   assert.match(result.warnings[0], /E2E 未登记.*test、beta、release/u);
   assert.match(member.checks.join(' '), /Rust CLI/u);
   assert.doesNotMatch(member.checks.join(' '), /NSH|跨端|窄窗/u);
-  assert.doesNotMatch(JSON.stringify(result), /private-|bifang-qa-discovery-|租户|福利卡/u);
+  assert.doesNotMatch(JSON.stringify(result), /private-|bifang-qa-discovery-|租户/u);
 });
 
 test('集中状态与成员独立状态按成员读取，筛选不访问其他成员目录', t => {

@@ -1,5 +1,0 @@
-{"caseId":"DATA-EMPTY","attemptId":"DATA-EMPTY-obs1","file":"receipts/DATA-EMPTY-obs1.json","sha256":"065a8399f51fa321af4380ec04dffc3373799c862964a5b2483931b5a40ae9b5"}
-{"caseId":"DATA-EXPORT","attemptId":"DATA-EXPORT-obs1","file":"receipts/DATA-EXPORT-obs1.json","sha256":"c1340ece7715114f194b109f12d841496999e0a401ca67fec5a5b6363e2dd255"}
-{"caseId":"DATA-IMPORT","attemptId":"DATA-IMPORT-obs1","file":"receipts/DATA-IMPORT-obs1.json","sha256":"e59fbcdefed432bfddf307a17e69b66ea4ae693f0bf4d5b80fd0b1539151a168"}
-{"caseId":"DATA-RESTORE","attemptId":"DATA-RESTORE-obs1","file":"receipts/DATA-RESTORE-obs1.json","sha256":"4764a675c5a6ded410c9220d045c1e29623007ed365ff0bb458df350072a37d4"}
-{"caseId":"DATA-SNAPSHOT","attemptId":"DATA-SNAPSHOT-obs1","file":"receipts/DATA-SNAPSHOT-obs1.json","sha256":"b06634a9d6b2069c72515c50d4b773be4a78b9ac758b532b4aef7fb26361083a"}

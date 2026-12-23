@@ -9,8 +9,8 @@ const validLocation = value => value === 'local' || value === 'remote';
 const hasList = value => Array.isArray(value) && value.length > 0 && value.every(hasText);
 const covers = (scope, required) => hasList(scope) && hasList(required) && required.every(resource => scope.includes(resource));
 
-function readRules(root, input, full) {
-  assertFields(input, full ? [...ruleNames, 'rehearsalCases'] : ruleNames, 'rules');
+function readRules(root, input) {
+  assertFields(input, [...ruleNames, 'rehearsalCases'], 'rules');
   const rules = {};
   for (const [name, value] of Object.entries(input)) {
     const label = 'rules.' + name;
@@ -154,8 +154,7 @@ function checkCandidate(candidate, target, rules, inspection, historyRequired) {
     }
   }
   if (rehearsal !== undefined) {
-    const fields = ['migration', 'reference', 'assertions', 'history'];
-    assertFields(rehearsal, inspection ? [...fields, 'migrator', 'mode', 'cases'] : fields, 'rehearsal');
+    assertFields(rehearsal, ['migration', 'reference', 'assertions', 'history', 'migrator', 'mode', 'cases'], 'rehearsal');
   }
 
   const issues = [];
@@ -178,17 +177,15 @@ function checkCandidate(candidate, target, rules, inspection, historyRequired) {
   if (!hasList(rehearsal?.assertions)) {
     issues.push('缺少通过的迁移后结构或数据断言');
   }
-  const historicalRun = !inspection || rehearsal?.cases?.historical?.status === 'pass';
+  const historicalRun = rehearsal?.cases?.historical?.status === 'pass';
   if (historyRequired && historicalRun && !hasText(rehearsal?.history)) {
     issues.push('缺少适用的历史迁移记录核对结果');
   }
-  if (inspection) {
-    if (inspection.status !== 'verified' || rehearsal?.migrator !== inspection.evidence.migrator ||
-        rehearsal?.mode !== inspection.evidence.mode) {
-      issues.push('需要使用与部署相同的迁移器和迁移模式');
-    }
-    result.cases = checkRehearsalCases(rehearsal?.cases ?? {});
+  if (inspection.status !== 'verified' || rehearsal?.migrator !== inspection.evidence.migrator ||
+      rehearsal?.mode !== inspection.evidence.mode) {
+    issues.push('需要使用与部署相同的迁移器和迁移模式');
   }
+  result.cases = checkRehearsalCases(rehearsal?.cases ?? {});
   if (issues.length) return { ...result, status: 'ready' };
   return { ...result, status: 'verified', evidence: rehearsal };
 }
@@ -206,10 +203,9 @@ function checkCutover(input, target) {
 }
 
 function checkAuthorization(input, target, cutover) {
-  const fields = ['instance', 'migration', 'reference'];
-  assertFields(input, cutover ? [...fields, 'scope'] : fields, 'authorization');
+  assertFields(input, ['instance', 'migration', 'reference', 'scope'], 'authorization');
   return input.instance === target.instance && input.migration === target.migration && hasText(input.reference) &&
-    (!cutover || covers(input.scope, cutover.evidence?.scope))
+    covers(input.scope, cutover.evidence.scope)
     ? { status: 'verified', evidence: input }
     : { status: 'missing' };
 }
@@ -239,11 +235,10 @@ function checkPostCutover(input, target, inspection, authorization) {
 }
 
 export function inspectDatabaseMigration(root, model) {
-  const { schemaVersion = 1 } = model ?? {};
-  if (![1, 2].includes(schemaVersion)) throw new Error('迁移检查请求 schemaVersion 应为 1 或 2');
-  const full = schemaVersion === 2;
-  const fields = ['schemaVersion', 'target', 'rules', 'backup', 'candidates', 'inventoryComplete', 'authorization'];
-  assertFields(model, full ? [...fields, 'inspection', 'cutover', 'postCutover'] : fields, '迁移检查请求');
+  const { schemaVersion } = model ?? {};
+  if (schemaVersion !== 2) throw new Error('迁移检查请求 schemaVersion 应为 2，当前' + (schemaVersion === undefined ? '未填写' : '为 ' + JSON.stringify(schemaVersion)));
+  assertFields(model, ['schemaVersion', 'target', 'rules', 'backup', 'candidates', 'inventoryComplete', 'authorization',
+    'inspection', 'cutover', 'postCutover'], '迁移检查请求');
   const { target, candidates = [], inventoryComplete = false } = model;
   const identity = ['instance', 'dialect', 'version', 'migration'];
   assertFields(target, [...identity, 'historyRequired'], 'target');
@@ -254,20 +249,20 @@ export function inspectDatabaseMigration(root, model) {
   if (!Array.isArray(candidates) || typeof inventoryComplete !== 'boolean') {
     throw new Error('candidates 应为数组，inventoryComplete 应为布尔值');
   }
-  const rules = readRules(root, model.rules, full);
+  const rules = readRules(root, model.rules);
   const { backup: backupInput = {}, authorization: authorizationInput = {} } = model;
-  const inspection = full ? checkInspection(model.inspection ?? {}, target) : undefined;
-  const historyRequired = target.historyRequired || ['matched', 'known-difference'].includes(inspection?.evidence.ledger?.status);
-  const cutover = full ? checkCutover(model.cutover ?? {}, target) : undefined;
+  const inspection = checkInspection(model.inspection ?? {}, target);
+  const historyRequired = target.historyRequired || ['matched', 'known-difference'].includes(inspection.evidence.ledger?.status);
+  const cutover = checkCutover(model.cutover ?? {}, target);
   const backup = checkBackup(backupInput, target);
   const authorization = { ...checkAuthorization(authorizationInput, target, cutover), source: rules.authorization ?? migrationRule };
   const checked = candidates.map(candidate => checkCandidate(candidate, target, rules, inspection, historyRequired));
   if (new Set(checked.map(item => item.id)).size !== checked.length) throw new Error('candidates 包含重复的 id');
   const selected = checked.find(item => item.status === 'verified') ?? checked.find(item => item.status === 'ready');
-  const coverage = full ? checkRehearsalCoverage(checked, historyRequired) : undefined;
-  const rehearsalFailed = full && Object.values(coverage.cases).some(result => result.status === 'fail');
+  const coverage = checkRehearsalCoverage(checked, historyRequired);
+  const rehearsalFailed = Object.values(coverage.cases).some(result => result.status === 'fail');
   const rehearsal = {
-    status: rehearsalFailed ? 'failed' : selected?.status === 'verified' && !coverage?.issues.length ? 'verified'
+    status: rehearsalFailed ? 'failed' : selected?.status === 'verified' && !coverage.issues.length ? 'verified'
       : selected || !inventoryComplete ? 'pending' : 'blocked',
     ...(selected && { candidate: selected.id }),
     inventoryComplete,
@@ -276,7 +271,7 @@ export function inspectDatabaseMigration(root, model) {
   };
 
   const blocking = [];
-  if (full && inspection.status !== 'verified') {
+  if (inspection.status !== 'verified') {
     blocking.push({ condition: 'inspection', source: migrationRule, minimum: inspection.issues.join('；') });
   }
   if (rules.backup && backup.status !== 'verified') {
@@ -284,10 +279,10 @@ export function inspectDatabaseMigration(root, model) {
   }
   const rehearsalSources = rehearsalRules.filter(name => Object.hasOwn(rules, name))
     .map(name => rules[name].source ?? rules[name]);
-  if ((full || rehearsalSources.length) && rehearsal.status !== 'verified') {
+  if (rehearsal.status !== 'verified') {
     const version = rules.version?.mode === 'exact' ? '版本为 ' + target.version : '能验证目标版本 ' + target.version + ' 所用的迁移 SQL';
     const location = rules.location ? (rules.location.value === 'local' ? '本机' : '远程') : '';
-    const minimum = selected ? [selected.id, ...selected.issues, ...(coverage?.issues ?? [])].join('；')
+    const minimum = selected ? [selected.id, ...selected.issues, ...coverage.issues].join('；')
       : '提供经授权且可用的' + location + ' ' + target.dialect + ' 隔离副本，' + version + '，再完成本次迁移演练';
     const [source = migrationRule, ...related] = rehearsalSources;
     blocking.push({ condition: 'rehearsal', source, ...(related.length && { related }), minimum });
@@ -297,15 +292,15 @@ export function inspectDatabaseMigration(root, model) {
       blocking.push({ condition: 'rehearsal.' + scenario, source, minimum: '按条款验证演练场景 ' + scenario });
     }
   }
-  if (full && cutover.status !== 'verified') {
+  if (cutover.status !== 'verified') {
     blocking.push({ condition: 'cutover', source: migrationRule, minimum: cutover.issues.join('；') });
   }
   if (authorization.status !== 'verified') {
     blocking.push({ condition: 'authorization', source: authorization.source,
-      minimum: full ? '提供覆盖目标实例、本次迁移和切换范围的生产执行授权记录' : '提供覆盖目标实例与本次迁移的生产执行授权记录' });
+      minimum: '提供覆盖目标实例、本次迁移和切换范围的生产执行授权记录' });
   }
-  if (full) for (const blocker of blocking) blocker.stage = 'before-production';
-  const postCutover = full ? checkPostCutover(model.postCutover ?? {}, target, inspection, authorization) : undefined;
+  for (const blocker of blocking) blocker.stage = 'before-production';
+  const postCutover = checkPostCutover(model.postCutover ?? {}, target, inspection, authorization);
   return { schemaVersion, target, rules, backup, rehearsal, authorization, inspection, cutover, postCutover,
     production: { status: blocking.length ? 'hold' : 'ready', blocking } };
 }

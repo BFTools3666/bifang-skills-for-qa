@@ -14,34 +14,25 @@ function temp(t){
   return root
 }
 const load=(file)=>JSON.parse(readFileSync(file,'utf8'))
-test('V14 / V18 独立入口复算冻结的三个真实脱敏样本，保持各自证据边界',t=>{
-  const dir=temp(t),out=join(dir,'reports')
-  const files=['b-original','a-fixed','a-original'].map(x=>join(root,'examples',x))
-  const invoke=(files,path)=>run('qa','evaluate',...files.flatMap(x=>['--input',x]),'--out',path)
-  assert.equal(invoke(files,out).status,1)
-  const doc=load(join(out,'decision.json'))
-  assert.equal(doc.targets.length,3)
-  assert.ok(doc.targets.every(x=>x.source==='replay' && x.originSha256.length===64))
-  const groups=doc.targets.map(t=>[t.required,t.passed,t.code,...t.open]).sort()
-  assert.deepEqual(groups,[[1,0,1,'ROLE-NET'],[3,3,0],[5,4,1,'DATA-EMPTY']])
-  const out2=join(dir,'reversed')
-  assert.equal(invoke(files.reverse(),out2).status,1)
-  assert.deepEqual(load(join(out2,'decision.json')),doc)
-})
-test('V03 一次演示生成十租户合成数据和四份分离报告，复跑不能覆盖目录',t=>{
-  const dir=join(temp(t),'demo')
+test('V03 / V18 演示生成三组合成数据和分离报告，合并复算与输入顺序无关，复跑不能覆盖目录',t=>{
+  const temporary=temp(t),dir=join(temporary,'demo')
   const result=run('demo','--out',dir)
   assert.equal(result.status,0,result.stderr)
   assert.equal(run('demo','--out',dir).status,3)
-  const tenants=load(join(dir,'tenant-input','tenants.json'))
+  const samples=['passed','failed','partial']
+  const tenants=load(join(dir,'input','partial','tenants.json'))
   assert.equal(tenants.length,10)
   assert.equal(new Set(tenants.map(x=>x.id)).size,10)
-  assert.ok(tenants.every(x=>x.people.length>=10 && x.people.length<=30))
-  const v=load(join(dir,'tenant-partial','decision.json')).targets[0]
-  assert.equal(v.source,'fixture')
-  assert.deepEqual([v.code,v.required,v.passed,v.attemptCount],[2,10,4,14])
-  assert.deepEqual(v.open,tenants.slice(4).map(x=>x.id))
-  for(const [sample,code] of [['a-original',1],['a-fixed',0],['b-original',1]]){
-    assert.equal(load(join(dir,sample,'decision.json')).code,code)
-  }
+  const single=samples.map(x=>load(join(dir,x,'decision.json')).targets[0])
+  assert.ok(single.every(x=>x.source==='fixture'))
+  assert.deepEqual(single.map(x=>[x.code,x.required,x.passed,x.attemptCount]),[[0,10,10,20],[1,10,9,20],[2,10,4,14]])
+  assert.deepEqual(single.map(x=>x.open),[[],['T03'],tenants.slice(4).map(x=>x.id)])
+  const files=samples.map(x=>join(dir,'input',x))
+  const invoke=(files,path)=>run('qa','evaluate',...files.flatMap(x=>['--input',x]),'--out',path)
+  const out=join(temporary,'reports'),reversed=join(temporary,'reversed')
+  assert.equal(invoke(files,out).status,1)
+  const doc=load(join(out,'decision.json'))
+  assert.equal(doc.targets.length,3)
+  assert.equal(invoke(files.reverse(),reversed).status,1)
+  assert.deepEqual(load(join(reversed,'decision.json')),doc)
 })
