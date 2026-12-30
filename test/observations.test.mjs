@@ -15,8 +15,8 @@ const retry = {
 };
 const added = { before: ['a:v1'], after: ['b:v1', 'a:v1'], uiCount: 2, newIntent: true };
 const restored = {
-  exported: ['h', 'p'], changed: ['h3', 'p3'], restored: ['h', 'p'],
-  snapshot: ['h3', 'p3'], restarted: true, requestCleared: true,
+  exported: ['doc-a', 'doc-b'], changed: ['doc-a-v2', 'doc-b-v2'], restored: ['doc-a', 'doc-b'],
+  snapshot: ['doc-a-v2', 'doc-b-v2'], restarted: true, requestCleared: true,
 };
 
 test('V06 the retry is checked against the committed record and independent readback', () => {
@@ -61,16 +61,16 @@ test('V17 a stop and persistent row alone cannot establish restart deduplication
 });
 
 test('V07 and V18 distinguish the export, import and restore, ignoring aggregate status', () => {
-  const status = 'passed-with-empty-defect';
-  const exp = { source: ['h', 'p'], archive: ['h', 'p'], status };
+  const status = 'passed-with-warning';
+  const exp = { source: ['doc-a', 'doc-b'], archive: ['doc-a', 'doc-b'], status };
   const imp = { accepted: true, archiveHash: 'a', requestHash: 'a',
-    before: ['h3', 'p3'], pending: ['h3', 'p3'], status };
+    before: ['doc-a-v2', 'doc-b-v2'], pending: ['doc-a-v2', 'doc-b-v2'], status };
   check('backup', { mode: 'export' }, exp, 'pass');
-  check('backup', { mode: 'export' }, { ...exp, archive: ['h'] }, 'fail');
+  check('backup', { mode: 'export' }, { ...exp, archive: ['doc-a'] }, 'fail');
   check('backup', { mode: 'export' }, { dialogBlocked: true, status }, 'blocked');
   check('backup', { mode: 'import' }, imp, 'pass');
   check('backup', { mode: 'import' }, { ...imp, requestHash: 'b' }, 'fail');
-  check('backup', { mode: 'import' }, { ...imp, pending: ['h', 'p'] }, 'fail');
+  check('backup', { mode: 'import' }, { ...imp, pending: ['doc-a', 'doc-b'] }, 'fail');
   check('backup', { mode: 'import' }, { accepted: false, archiveHash: 'a' }, 'fail');
   check('backup', { mode: 'import' }, { status }, 'blocked');
   check('backup', { mode: 'restore' }, { ...restored, status }, 'pass');
@@ -95,7 +95,7 @@ test('V18 and V19 empty input needs a clear refusal and absence of side effects'
 test('V18 reduced native evidence requires explicit permission for each step', () => {
   const local = { allowDriverReadback: true };
   for (const [mode, facts] of [
-    ['export', { source: ['h', 'p'], archiveHash: 'a', bytes: 803, archiveMatchesSource: true }],
+    ['export', { source: ['doc-a', 'doc-b'], archiveHash: 'a', bytes: 1024, archiveMatchesSource: true }],
     ['import', { archiveHash: 'a', requestHash: 'a', accepted: true, unchangedBeforeRestart: true }],
     ['snapshot', { snapshotCount: 1, snapshotHash: 's', containsChanges: true }],
   ]) {
@@ -105,7 +105,7 @@ test('V18 reduced native evidence requires explicit permission for each step', (
   }
   check('backup', { mode: 'snapshot', ...local },
     { snapshotCount: 1, snapshotHash: 's', containsChanges: false }, 'fail');
-  check('backup', { mode: 'snapshot' }, { snapshot: ['h3', 'p3'], changed: ['h3', 'p3'] }, 'pass');
+  check('backup', { mode: 'snapshot' }, { snapshot: ['doc-a-v2', 'doc-b-v2'], changed: ['doc-a-v2', 'doc-b-v2'] }, 'pass');
   const facts = { ...restored, snapshot: undefined };
   check('backup', { mode: 'restore' }, facts, 'blocked');
   check('backup', { mode: 'restore', requireSnapshot: false }, facts, 'pass');
@@ -126,14 +126,14 @@ test('V18 extra observations cannot be ignored, and planned checks cannot disapp
 });
 
 test('V08 and V20 actual text, enablement and interaction are independent checks', () => {
-  const ui = { visible: true, locale: 'zh-CN', enabled: false, text: '仍可兑换' };
-  const label = { locale: 'zh-CN', text: '已截止' };
+  const ui = { visible: true, locale: 'zh-CN', enabled: false, text: '可提交' };
+  const label = { locale: 'zh-CN', text: '已结束' };
   check('ui', { enabled: false }, ui, 'pass');
   check('ui', label, ui, 'fail');
-  check('ui', label, { ...ui, text: 'dialog.expired' }, 'fail');
-  check('ui', label, { ...ui, text: '已截止' }, 'pass');
+  check('ui', label, { ...ui, text: 'dialog.closed' }, 'fail');
+  check('ui', label, { ...ui, text: '已结束' }, 'pass');
   check('ui', label, { ...ui, locale: 'en' }, 'blocked');
-  check('ui', label, { ...label, dictionaryKey: 'expired' }, 'blocked');
+  check('ui', label, { ...label, dictionaryKey: 'closed' }, 'blocked');
   check('ui', { expanded: true }, { visible: true, expanded: false }, 'blocked');
   check('ui', { expanded: true }, { visible: true, attempted: true, expanded: false }, 'fail');
   check('ui', { expanded: true }, { visible: true, attempted: true, expanded: true }, 'pass');
