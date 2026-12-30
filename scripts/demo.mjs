@@ -14,10 +14,10 @@ function tenantFixture(dir,{name,retried,wrong=[]}){
     const id='T'+two(i+1)
     const people=Array.from({length:size},(_,j)=>{
       const participant=id+'-P'+two(j+1)
-      const points=j===size-1?0:j<2?100:10+(37*j+7*i)%87
-      const entries=points===0?[]:[{via:'collect',delta:points}]
+      const amount=j===size-1?0:j<2?100:10+(37*j+7*i)%87
+      const entries=amount===0?[]:[{via:'record',delta:amount}]
       if(j===2) entries.push({via:'manual',delta:-3})
-      return {participant,entries,expectedPoints:points-(j===2?3:0)}
+      return {participant,entries,expectedTotal:amount-(j===2?3:0)}
     })
     return {id,people}
   })
@@ -26,7 +26,7 @@ function tenantFixture(dir,{name,retried,wrong=[]}){
   const identity={project:'tenants',batch:'mock-'+name,member:'web',target:'mock',channel:'test'}
   const scope={layer:'simulation',environment:'fixture'}
   const cases=tenants.map(({id,people})=>({...scope,id,subject:id,kind:'assertions',
-    rule:{keys:['pointsMatch','isolated']},steps:'模拟录入、手动更正、切换租户并读回记录。',
+    rule:{keys:['totalMatch','isolated']},steps:'模拟录入、手动更正、切换租户并读回记录。',
     expected:'本租户 '+people.length+' 人数值正确，无外租户成员。'}))
   const plan={schemaVersion:1,...identity,mode:'full',source:'fixture',artifactSha256:digest(data),cases}
   const planSha256=digest(encode(plan))
@@ -37,7 +37,7 @@ function tenantFixture(dir,{name,retried,wrong=[]}){
     const attemptId=id+(retry?'-2':'-1')
     const file='receipts/'+attemptId+'.json'
     const facts=retry?{
-      pointsMatch:!wrong.includes(id)&&people.every(p=>p.entries.reduce((sum,x)=>sum+x.delta,0)===p.expectedPoints),
+      totalMatch:!wrong.includes(id)&&people.every(p=>p.entries.reduce((sum,x)=>sum+x.delta,0)===p.expectedTotal),
       isolated:people.every(p=>p.participant.startsWith(id+'-'))
     }:{}
     const content=encode({...identity,...scope,caseId:id,subject:id,attemptId,planSha256,

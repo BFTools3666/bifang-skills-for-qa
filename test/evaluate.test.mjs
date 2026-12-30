@@ -54,10 +54,10 @@ test('V04 同版本不同渠道、运行摘要和层级相互隔离',()=>{
   assert.notEqual(decide(run(undefined,{channel:'dev'}),[proof(plan(),{channel:'dev'})]).code,0)
 })
 test('V05 父项本身通过仍须保留三个必测缺口，禁止循环',()=>{
-  const cases=[plan(),...['056','057','070'].map(id=>plan(id,{parent:'read'}))]
+  const cases=[plan(),...['child-1','child-2','child-3'].map(id=>plan(id,{parent:'read'}))]
   const r=decide(run(cases),[proof()])
   assert.equal(r.code,2)
-  assert.deepEqual(r.groups.find(x=>x.id==='read').open,['056','057','070'])
+  assert.deepEqual(r.groups.find(x=>x.id==='read').open,['child-1','child-2','child-3'])
   assert.throws(()=>decide(run([plan('loop',{parent:'loop'})]),[]))
 })
 test('V09 目标数据库与环境不能被回环或替代宿主覆盖',()=>{
@@ -78,9 +78,9 @@ test('V14 独立目标分别判定，无跨项目合并通过率',()=>{
   assert.equal(all.targets.find(t=>t.project==='two').code,2)
   assert.ok(!('passRate' in all));assert.throws(()=>combine([a,a]))
 })
-test('V18 顶层 passed-with-empty-defect 不能覆盖子项实际失败',()=>{
+test('V18 顶层 passed-with-warning 不能覆盖子项实际失败',()=>{
   const p=plan('empty',{kind:'backup',rule:{mode:'empty'}})
-  const r=decide(run([plan(),p]),[proof(),proof(p,{status:'passed-with-empty-defect',facts:{
+  const r=decide(run([plan(),p]),[proof(),proof(p,{status:'passed-with-warning',facts:{
     initialCount:0,feedback:'success',fileWritten:true,queued:false,importRejected:true}})])
   assert.equal(r.code,1);assert.deepEqual(r.open,['empty'])
 })
