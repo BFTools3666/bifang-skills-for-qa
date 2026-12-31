@@ -88,11 +88,27 @@ test('独立项目读取创建记录和 Rust 绑定，五种模式给出不同�
   assert.throws(() => discover(root, { mode: 'publish' }), /模式/u);
 });
 
-test('八类端按能力分流，React 共用层不额外推断浏览器网站', t => {
+test('旧宿主不生成验收目标，也不把内嵌页面当成独立网站', t => {
+  const { root, put } = fixture(t);
+  put('.harness/bifang/capabilities.json', { selected: ['go-server.adapter', 'tauri.adapter'] });
+  put('package.json', { dependencies: { react: '19', vite: '8' } });
+  assert.deepEqual(discover(root).projects[0].targets, []);
+  put('.harness/bifang/capabilities.json', { selected: [] });
+  for (const field of ['devDependencies', 'optionalDependencies', 'peerDependencies']) {
+    put('package.json', { dependencies: { react: '19', vite: '8' }, [field]: { '@tauri-apps/api': '2' } });
+    assert.deepEqual(discover(root).projects[0].targets, []);
+  }
+  put('package.json', { dependencies: { react: '19', vite: '8' } });
+  assert.deepEqual(discover(root).projects[0].targets, ['react-web']);
+  put('src-tauri/tauri.conf.json', {});
+  assert.deepEqual(discover(root).projects[0].targets, []);
+});
+
+test('按已登记的端能力分流，React 共用层不额外推断浏览器网站', t => {
   const { root, put } = fixture(t);
   const expected = {
-    'react-web': /Edge/u, 'plasmo-extension': /Chrome MV3/u, tauri: /Tauri/u, nsh: /NSH/u,
-    'go-server': /Go 服务/u, 'rust-server': /Rust 服务/u, cli: /退出码/u, mcp: /协议输出/u,
+    'react-web': /Edge/u, 'plasmo-extension': /Chrome MV3/u, nsh: /NSH/u,
+    'rust-server': /Rust 服务/u, cli: /退出码/u, mcp: /协议输出/u,
   };
   for (const [target, risk] of Object.entries(expected)) {
     put('.harness/bifang/capabilities.json', { selected: [target + '.adapter', 'react.foundation'] });

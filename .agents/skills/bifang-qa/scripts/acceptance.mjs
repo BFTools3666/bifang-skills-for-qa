@@ -37,7 +37,7 @@ function ordinaryDirectory(root, relative) {
   return directory;
 }
 
-const reporters = ['cargo', 'go-json', 'vitest-json', 'tap'];
+const reporters = ['cargo', 'vitest-json', 'tap'];
 
 export function validCommand(route) {
   return typeof route?.command === 'string' && /^[a-z0-9][a-z0-9._-]*$/iu.test(route.command) &&
@@ -77,13 +77,6 @@ function passedTests(route, output, root) {
   if (reporter === 'cargo') {
     return [...output.matchAll(/^test result: ok\.\s+(\d+) passed/gmu)].reduce((sum, item) => sum + Number(item[1]), 0);
   }
-  if (reporter === 'go-json') {
-    return output.split('\n').filter(line => {
-      if (!line.startsWith('{')) return false;
-      const event = JSON.parse(line);
-      return event.Action === 'pass' && typeof event.Test === 'string' && event.Test.length > 0;
-    }).length;
-  }
   if (reporter === 'tap') {
     const count = Number(/^# pass\s+(\d+)\s*$/mu.exec(output)?.[1] ?? 0);
     if (route.command !== 'node' || !route.args.includes('--test')) return count;
@@ -110,8 +103,7 @@ function execute(root, route, stage, extra, spawnStage, cargoConfigFile) {
     ? { ...route, args: [...route.args, '--outputFile=./' + path.basename(temporary) + '/results.json'] }
     : route;
   try {
-    const env = route.command === 'go' && stage === 'test' ? { ...extra, APP_ENV: 'test' } : extra;
-    const result = spawnStage(entry, cwd, stage, env, {
+    const result = spawnStage(entry, cwd, stage, extra, {
       cargoConfigFile, projectRoot: root,
       encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30 * 60_000, maxBuffer: 32 * 1024 * 1024,
     });

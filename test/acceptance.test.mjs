@@ -47,10 +47,6 @@ test('registered unit commands need real passes, including for Node file-only TA
 test('reporters count test cases, preserve host routing and clean transient Vitest reports', t => {
   const { qa, root } = fixture(t, (route, cwd, stage, env, options) => {
     assert.equal(options.projectRoot, root);
-    if (route.command === 'go') {
-      assert.equal(env.APP_ENV, 'test');
-      return { status: 0, stdout: '{"Action":"pass"}\n{"Action":"pass","Test":"TestOne"}\n' };
-    }
     if (route.command === 'cargo') return { status: 0, stdout: 'test result: ok. 2 passed\ntest result: ok. 1 passed\n' };
     const report = route.args.at(-1).split('=')[1];
     fs.writeFileSync(path.resolve(cwd, report), JSON.stringify({ success: true, numPassedTests: 4 }));
@@ -60,9 +56,8 @@ test('reporters count test cases, preserve host routing and clean transient Vite
     unit: { command: 'cargo', reporter: 'cargo', cwd: '.', args: ['test'], includeFrameworkCore: true } };
   const checks = [cargo,
     { capability: 'web.adapter', unit: { command: 'pnpm', reporter: 'vitest-json', args: ['test'], cwd: '.' } },
-    { capability: 'go-server.adapter', unit: { command: 'go', reporter: 'go-json', args: ['test', '-json'], cwd: '.' } },
   ];
-  assert.deepEqual(qa.testProjectUnits(root, checks).results.map(item => item.passed), [3, 3, 4, 1]);
+  assert.deepEqual(qa.testProjectUnits(root, checks).results.map(item => item.passed), [3, 3, 4]);
   assert.deepEqual(fs.readdirSync(root), ['.harness']);
 });
 
