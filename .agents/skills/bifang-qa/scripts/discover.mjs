@@ -21,17 +21,9 @@ const journeys = {
     'Plasmo：在目标浏览器装入对应扩展制品，从工具栏和适用页面触发功能，核对页面实际变化。',
     '按声明区分 Chrome MV3 和 Firefox MV2。检查拒绝权限、后台重启、跨标签同步及升级后的扩展存储。',
   ],
-  tauri: () => [
-    'Tauri：在目标系统安装并启动交付包，用原生窗口完成任务，关闭后重开核对数据与窗口状态。',
-    '用旧版隔离资料升级，再卸载重装。按启用项验证托盘、单实例、深链接、全局快捷键及权限拒绝。',
-  ],
   nsh: () => [
     'NSH：按已启用的桌面、移动、Web 或终端目标分别启动对应产物，完成核心任务并重开读回。',
     '区分开发宿主、安装包、模拟器与真机。按端验证多窗口恢复、移动安全区及前后台、浏览器刷新或终端键盘导航。',
-  ],
-  'go-server': () => [
-    'Go 服务：解压目标系统和架构的服务包，在隔离端口启动，从正常客户端调用业务入口并核对真实结果。',
-    '检验配置缺失、依赖不可用、超时取消与重启恢复，核对失败请求没有留下意外写入或残余进程。',
   ],
   'rust-server': () => [
     'Rust 服务：从归档副本启动，核对健康探针后再走实际业务请求，独立读取结果并检查服务重启。',
@@ -113,14 +105,17 @@ function inferTargets(root, member, bindings, capabilities, config, registered) 
         tech.includes(type.replaceAll('-', ' '))) hints.add(type);
   }
   if (tech.includes('plasmo')) hints.add('plasmo-extension');
-  if (!registered.length) {
+  if (!registered.length && !capabilities.some(id => id.endsWith('.adapter'))) {
     const pkg = read(root, 'package.json');
-    const deps = { ...pkg?.dependencies, ...pkg?.devDependencies };
+    const deps = { ...pkg?.dependencies, ...pkg?.devDependencies, ...pkg?.optionalDependencies, ...pkg?.peerDependencies };
     const has = name => entry(root, name).stat?.isFile();
     if (has('nsh.json') || Object.keys(pkg?.scripts ?? {}).some(s => s.startsWith('nsh:'))) hints.add('nsh');
-    if (has('src-tauri/tauri.conf.json') || has('tauri.conf.json') || deps['@tauri-apps/api']) hints.add('tauri');
     if (deps.plasmo) hints.add('plasmo-extension');
-    if (deps.react && deps.vite && !['plasmo-extension', 'nsh', 'tauri'].some(t => hints.has(t))) hints.add('react-web');
+    if (deps.react && deps.vite && !hints.has('plasmo-extension') && !hints.has('nsh') &&
+        !Object.keys(deps).some(name => name.startsWith('@tauri-apps/')) &&
+        !['tauri.conf.json', 'tauri.conf.json5', 'Tauri.toml'].some(file => has(file) || has('src-tauri/' + file))) {
+      hints.add('react-web');
+    }
   }
   for (const { id } of array(member?.development).filter(Boolean)) {
     if (id === 'cli' || id === 'cli-run') hints.add('cli');
@@ -134,7 +129,7 @@ function plan(mode, targets, capabilities) {
   const detailed = ['focus', 'full', 'release'].includes(mode);
   for (const type of targets) checks.push(...journeys[type]().slice(0, detailed ? 2 : 1));
   if (detailed) {
-    if (targets.some(t => ['react-web', 'plasmo-extension', 'tauri', 'nsh'].includes(t))) {
+    if (targets.some(t => ['react-web', 'plasmo-extension', 'nsh'].includes(t))) {
       checks.push('按首次使用者视角寻找真实入口，区分可见、可操作与完成。检查空态、报错、窄窗、缩放和键盘焦点，比较修复前后的操作步数。');
     }
     if (targets.length > 1) checks.push('对共享业务使用同一组合成输入跨端核对结果，逐端记录独立制品与未验证目标。');
