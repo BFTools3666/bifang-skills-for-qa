@@ -28,6 +28,8 @@ node scripts/qa.mjs preflight --input <动作预算.json>
 
 [T01 异步、任务回收与排队复核](references/async-consistency.md) · [T02 性能、跨语言差分与缓冲区](references/performance-and-resources.md) · [T03 文件](references/file-recovery.md) · [T04 数据库](references/database-type-consistency.md) · [T05 字形与降采样](references/text-rendering.md) · [T06 补丁](references/framework-patches.md) · [D01 至 D05 视觉](references/visual-quality.md) · [D06 交互](references/interaction-continuity.md)
 
+用 npm 库替换已有实现时，按 [npm 库替换验收](references/npm-regression.md) 从 T02 中选取适用的行为、释放、安装和制品检查。
+
 静态检查记录依赖与结构，单测记录算法与状态，组件测试记录模拟交互，渲染检查记录真实画面，宿主运行记录生命周期，真机记录设备和实际输入。逐项交回通过、失败、待补证和有依据的不适用项。
 
 - **单元测试**。从 Harness 根运行 `node scripts/harness.mjs test --root <Workspace> --project <ID>`，多成员重复传入 `--project`。也可在 Workspace 运行 `pnpm run test <ID>`。按成员状态目录的 `stages.json` 执行 `test.unit`，每个已选适配器须有入口，每条命令须成功并报告实际通过的用例。空跑、失败或缺项保留证据并阻断对应门禁。

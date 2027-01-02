@@ -25,6 +25,10 @@
     "triggers": ["性能验收", "性能对照", "资源效率验收", "T02 验收", "跨语言差分验收", "流式暂存验收", "解码缓冲区验收"]
   },
   {
+    "file": "references/npm-regression.md",
+    "triggers": ["npm 库替换验收", "npm 依赖回归"]
+  },
+  {
     "file": "references/file-recovery.md",
     "triggers": ["文件恢复验收", "写入故障注入", "原子写入验收", "T03 验收"]
   },
