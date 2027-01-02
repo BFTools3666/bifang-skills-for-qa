@@ -153,6 +153,20 @@ test('独立对照出现冲突时，不能只选择数组比较的成功结果',
   }
 })
 
+test('T02 的 npm 替换验收分开判定行为、清理、安装与最终制品',()=>{
+  const rows=qualityCases(['T02']).filter(c=>c.id.startsWith('T02.npm'))
+  assert.deepEqual(rows.map(c=>[c.id,c.layer]),[
+    ['T02.npmContract','unit'],['T02.npmCleanup','component'],
+    ['T02.npmInstall','source'],['T02.npmArtifact','artifact']
+  ])
+  const receipts=rows.map(c=>proof(c,{facts:Object.fromEntries(c.rule.keys.map(key=>[key,true]))}))
+  const batch=run(rows,{mode:'focus'})
+  assert.equal(decide(batch,receipts).code,0)
+  assert.deepEqual(decide(batch,receipts.slice(0,-1)).open,['T02.npmArtifact'])
+  receipts[1].facts.noLateWrites=false
+  assert.equal(decide(batch,receipts).code,1)
+})
+
 test('十二个主题的候选用例均能进入已有判定，逐条验证正例、反例和缺证',()=>{
   const topics=['T','D'].flatMap(prefix=>[1,2,3,4,5,6].map(n=>prefix+'0'+n))
   const rows=qualityCases(topics)
