@@ -88,7 +88,7 @@ test('CLI preflight 独立分流，阻塞返回 2',t=>{
 test('cases 仅输出选中的候选，缺主题或未知主题均不能被当作空计划',()=>{
   const r=cli('cases','--topic','D01','--topic','T01','--topic','D01')
   assert.equal(r.status,0,r.stderr)
-  assert.deepEqual(JSON.parse(r.stdout).cases.map(c=>c.id),['T01.late','T01.resume','D01.hover'])
+  assert.deepEqual(JSON.parse(r.stdout).cases.map(c=>c.id),['T01.late','T01.resume','T01.shutdown','T01.recheck','T01.deadline','D01.hover'])
   assert.equal(cli('cases').status,3)
   assert.equal(cli('cases','--topic','T00').status,3)
 })

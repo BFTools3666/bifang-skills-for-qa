@@ -153,7 +153,7 @@ test('独立对照出现冲突时，不能只选择数组比较的成功结果',
   }
 })
 
-test('十二项候选用例均能进入已有判定，逐条验证正例、反例和缺证',()=>{
+test('十二个主题的候选用例均能进入已有判定，逐条验证正例、反例和缺证',()=>{
   const topics=['T','D'].flatMap(prefix=>[1,2,3,4,5,6].map(n=>prefix+'0'+n))
   const rows=qualityCases(topics)
   assert.deepEqual([...new Set(rows.map(c=>c.subject))],topics)
