@@ -18,11 +18,11 @@
   },
   {
     "file": "references/async-consistency.md",
-    "triggers": ["异步验收", "请求竞态测试", "乱序验收", "T01 验收"]
+    "triggers": ["异步验收", "请求竞态测试", "乱序验收", "T01 验收", "任务回收验收", "排队写入验收", "定时器分段唤醒验收"]
   },
   {
     "file": "references/performance-and-resources.md",
-    "triggers": ["性能验收", "性能对照", "资源效率验收", "T02 验收"]
+    "triggers": ["性能验收", "性能对照", "资源效率验收", "T02 验收", "跨语言差分验收", "流式暂存验收", "解码缓冲区验收"]
   },
   {
     "file": "references/file-recovery.md",
@@ -34,7 +34,7 @@
   },
   {
     "file": "references/text-rendering.md",
-    "triggers": ["字形验收", "混排验收", "文字渲染验收", "T05 验收"]
+    "triggers": ["字形验收", "混排验收", "文字渲染验收", "T05 验收", "降采样验收"]
   },
   {
     "file": "references/framework-patches.md",

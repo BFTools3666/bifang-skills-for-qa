@@ -26,7 +26,7 @@ node scripts/qa.mjs preflight --input <动作预算.json>
 
 在本技能目录执行 `node scripts/qa.mjs cases --topic T01 --topic D01` 获取候选用例。按本轮适用范围选择，替换隔离环境、对象、阈值和步骤后写入已有 `plan.cases`，按 [输入格式](references/input.md) 绑定计划和实测记录。候选用例没有测试结果。
 
-[T01 异步](references/async-consistency.md) · [T02 性能](references/performance-and-resources.md) · [T03 文件](references/file-recovery.md) · [T04 数据库](references/database-type-consistency.md) · [T05 字形](references/text-rendering.md) · [T06 补丁](references/framework-patches.md) · [D01 至 D05 视觉](references/visual-quality.md) · [D06 交互](references/interaction-continuity.md)
+[T01 异步、任务回收与排队复核](references/async-consistency.md) · [T02 性能、跨语言差分与缓冲区](references/performance-and-resources.md) · [T03 文件](references/file-recovery.md) · [T04 数据库](references/database-type-consistency.md) · [T05 字形与降采样](references/text-rendering.md) · [T06 补丁](references/framework-patches.md) · [D01 至 D05 视觉](references/visual-quality.md) · [D06 交互](references/interaction-continuity.md)
 
 静态检查记录依赖与结构，单测记录算法与状态，组件测试记录模拟交互，渲染检查记录真实画面，宿主运行记录生命周期，真机记录设备和实际输入。逐项交回通过、失败、待补证和有依据的不适用项。
 
